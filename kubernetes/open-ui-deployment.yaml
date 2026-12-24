@@ -1,9 +1,14 @@
-apiVersion: v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: open-webui
+  labels:
+    app: open-webui
 spec:
   replicas: 1
+  # The volume is ReadWriteOnce, so the old pod must stop before a new one starts.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: open-webui
@@ -12,24 +17,52 @@ spec:
       labels:
         app: open-webui
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: open-webui
-        image: ghcr.io/open-webui/open-webui:main
+        image: ghcr.io/open-webui/open-webui:v0.14.3
+        ports:
+        - name: http
+          containerPort: 8080
         resources:
           requests:
             memory: 512Mi
             cpu: 250m
           limits:
-            memory: 1Gi
-            cpu: 500m
+            memory: 2Gi
+            cpu: "1"
         env:
-        - name: OLLAMA_API_BASE_URL
-          value: http://ollama-service:11434/api # Replace with Ollama service name or URL
+        - name: OLLAMA_BASE_URL
+          value: http://ollama-service:11434
+        # Create this secret before deploying (see README.md).
         - name: WEBUI_SECRET_KEY
           valueFrom:
             secretKeyRef:
               name: open-webui-secret
               key: web-secret
+        securityContext:
+          allowPrivilegeEscalation: false
+        # The first start runs migrations and downloads models: allow 10 minutes.
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 20
+          timeoutSeconds: 5
         volumeMounts:
         - name: open-webui-data
           mountPath: /app/backend/data
