@@ -10,6 +10,7 @@ Docker and Kubernetes configurations to run [Ollama](https://ollama.com) with [O
 | `docker/docker-compose.gpu.yaml` | Adds NVIDIA GPU support |
 | `docker/ollama-docker.sh` | Same setup with plain `docker run` |
 | `kubernetes/` | Kubernetes manifests |
+| `cmd/launcher/` | Program for Windows and macOS that starts everything |
 | `prerequisites/nvidia-container-toolkit.sh` | Installs the NVIDIA Container Toolkit (Debian/Ubuntu) |
 
 ## Prerequisites
@@ -21,6 +22,30 @@ Docker and Kubernetes configurations to run [Ollama](https://ollama.com) with [O
 git clone https://github.com/AnselmoLacerda/ollama-devopsec.git
 cd ollama-devopsec
 ```
+
+## Launcher for Windows and macOS
+
+A single program that starts Ollama and Open WebUI, downloads a model and opens the browser. It needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) open, but not a copy of this repository.
+
+1. Download the zip for your system from the [releases page](https://github.com/AnselmoLacerda/ollama-devopsec/releases) and extract it: `windows-amd64`, `macos-arm64` (Apple Silicon) or `macos-amd64` (Intel).
+2. Open the program. It is not signed, so the system shows a warning the first time:
+    - Windows: **More info**, then **Run anyway**.
+    - macOS: try to open it once, then **System Settings > Privacy & Security > Open Anyway**.
+
+From a terminal it also accepts options (on Windows, use `.\ollama-devopsec.exe`):
+
+```sh
+./ollama-devopsec -model gemma:2b -port 3000
+./ollama-devopsec stop
+./ollama-devopsec -help
+```
+
+- The page is available on this computer only. If the port is in use, the next free one is used.
+- An NVIDIA GPU is used if the driver is 550 or newer. On macOS, Docker has no access to the GPU, so models run on the CPU.
+- If you already have containers named `ollama` or `open-webui`, the program stops and does not change them.
+- The key and the Compose files are kept in `%AppData%\ollama-devopsec` or `~/Library/Application Support/ollama-devopsec`.
+
+To build it, install Go and run `go build ./cmd/launcher`. To publish a release, push a tag such as `v1.0.0`.
 
 ## Docker
 
