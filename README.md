@@ -51,6 +51,8 @@ cd ollama-devopsec
 
 4. Open <http://localhost:3000> and create the first account, which becomes the administrator.
 
+    The first start downloads an embedding model, so the page can take a few minutes to respond.
+
 ## Kubernetes
 
 1. Create the secret. It is not stored in this repository:
