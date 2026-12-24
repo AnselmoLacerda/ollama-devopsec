@@ -15,7 +15,7 @@ Docker and Kubernetes configurations to run [Ollama](https://ollama.com) with [O
 ## Prerequisites
 
 - Docker with Compose v2, or a Kubernetes cluster with a default StorageClass
-- For GPU: the NVIDIA driver, then `./prerequisites/nvidia-container-toolkit.sh` (it restarts Docker)
+- For GPU: NVIDIA driver 550 or newer. On Linux, also run `./prerequisites/nvidia-container-toolkit.sh` (it restarts Docker); Docker Desktop on Windows does not need it
 
 ```sh
 git clone https://github.com/AnselmoLacerda/ollama-devopsec.git
@@ -47,6 +47,13 @@ cd ollama-devopsec
 
     ```sh
     docker compose exec ollama ollama pull gemma:2b
+    ```
+
+    With a GPU, run a prompt and check that `PROCESSOR` shows `GPU`. With an older driver, Ollama falls back to the CPU without an error:
+
+    ```sh
+    docker compose exec ollama ollama run gemma:2b "Hello"
+    docker compose exec ollama ollama ps
     ```
 
 4. Open <http://localhost:3000> and create the first account, which becomes the administrator.
