@@ -1,76 +1,92 @@
 # Ollama DevOpSec
 
-Welcome to the Ollama DevOpSec repository! This project aims to provide a comprehensive solution for integrating Ollama into your DevOps and security workflows.
+Docker and Kubernetes configurations to run [Ollama](https://ollama.com) with [Open WebUI](https://openwebui.com).
 
-## Table of Contents
+## Contents
 
-- [Introduction](#introduction)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [License](#license)
-
-## Introduction
-
-Ollama DevOpSec is designed to streamline the deployment and management of Ollama within your DevOps pipeline. It includes Docker and Kubernetes configurations to ensure a smooth and secure integration.
+| Path | Purpose |
+| --- | --- |
+| `docker/docker-compose.yaml` | Ollama and Open WebUI |
+| `docker/docker-compose.gpu.yaml` | Adds NVIDIA GPU support |
+| `docker/ollama-docker.sh` | Same setup with plain `docker run` |
+| `kubernetes/` | Kubernetes manifests |
+| `prerequisites/nvidia-container-toolkit.sh` | Installs the NVIDIA Container Toolkit (Debian/Ubuntu) |
 
 ## Prerequisites
 
-Before you begin, ensure you have met the following requirements:
-- Docker installed on your machine
-- Kubernetes cluster set up
-- Basic knowledge of shell scripting
+- Docker with Compose v2, or a Kubernetes cluster with a default StorageClass
+- For GPU: the NVIDIA driver, then `./prerequisites/nvidia-container-toolkit.sh` (it restarts Docker)
 
-## Installation
+```sh
+git clone https://github.com/AnselmoLacerda/ollama-devopsec.git
+cd ollama-devopsec
+```
 
-To install Ollama DevOpSec, follow these steps:
+## Docker
 
-1. Clone the repository:
+1. Create `.env` and set `WEBUI_SECRET_KEY` to the output of `openssl rand -hex 32`:
+
     ```sh
-    git clone https://github.com/AnselmoLacerda/ollama-devopsec.git
-    cd ollama-devopsec
+    cd docker
+    cp .env.example .env
     ```
 
-2. Run the installation script:
+2. Start the services:
+
     ```sh
-    ./install.sh
+    docker compose up -d
     ```
 
-## Usage
+    With an NVIDIA GPU:
 
-After installation, you can start using Ollama DevOpSec by following these steps:
-
-1. Build the Docker image:
     ```sh
-    docker build -t ollama-devopsec .
+    docker compose -f docker-compose.yaml -f docker-compose.gpu.yaml up -d
     ```
 
-2. Deploy to Kubernetes:
+3. Download a model:
+
     ```sh
-    kubectl apply -f kubernetes/deployment.yaml
+    docker compose exec ollama ollama pull gemma:2b
     ```
 
-3. Monitor the deployment:
+4. Open <http://localhost:3000> and create the first account, which becomes the administrator.
+
+## Kubernetes
+
+1. Create the secret. It is not stored in this repository:
+
     ```sh
-    kubectl get pods
+    kubectl create secret generic open-webui-secret --from-literal=web-secret="$(openssl rand -hex 32)"
     ```
 
-## Contributing
+2. Deploy and wait for the pods:
 
-Contributions are welcome! Please follow these steps to contribute:
+    ```sh
+    kubectl apply -f kubernetes/
+    kubectl rollout status deployment/ollama
+    kubectl rollout status deployment/open-webui --timeout=10m
+    ```
 
-1. Fork the repository
-2. Create a new branch (`git checkout -b feature-branch`)
-3. Make your changes
-4. Commit your changes (`git commit -m 'Add some feature'`)
-5. Push to the branch (`git push origin feature-branch`)
-6. Create a Pull Request
+3. Download a model:
+
+    ```sh
+    kubectl exec deploy/ollama -- ollama pull gemma:2b
+    ```
+
+4. Forward the port, then open <http://localhost:3000>:
+
+    ```sh
+    kubectl port-forward service/open-webui 3000:8080
+    ```
+
+For GPU nodes, uncomment `nvidia.com/gpu` in `kubernetes/ollama-deployment.yaml`.
+
+## Security notes
+
+- Ollama has no authentication. Compose does not publish its port, the script publishes it on localhost only, and Kubernetes limits access with a NetworkPolicy, which needs a network plugin that enforces it.
+- Open WebUI is published on all interfaces over plain HTTP. Put it behind a TLS reverse proxy before exposing it.
+- Image versions are pinned. Update them deliberately, in the Compose file, the script and the manifests.
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
----
-
-Feel free to customize this template to better fit your project's needs! If you need any more help, just let me know.
+MIT. See [LICENSE](LICENSE).

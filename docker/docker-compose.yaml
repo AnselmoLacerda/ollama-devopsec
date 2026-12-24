@@ -1,32 +1,24 @@
-version: '3.8'
-
 services:
   ollama:
+    image: ollama/ollama:${OLLAMA_DOCKER_TAG:-0.40.25}
+    container_name: ollama
     volumes:
       - ollama:/root/.ollama
-    container_name: ollama
-    pull_policy: always
     tty: true
     restart: unless-stopped
-    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
 
   open-webui:
-    # build:
-    #   context: .
-    #   args:
-    #     OLLAMA_BASE_URL: '/ollama'
-    #   dockerfile: Dockerfile
-    image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG-main}
+    image: ghcr.io/open-webui/open-webui:${WEBUI_DOCKER_TAG:-v0.14.3}
     container_name: open-webui
     volumes:
       - open-webui:/app/backend/data
     depends_on:
       - ollama
     ports:
-      - ${OPEN_WEBUI_PORT-3000}:8080
+      - ${OPEN_WEBUI_PORT:-3000}:8080
     environment:
-      - 'OLLAMA_BASE_URL=http://ollama:11434'
-      - 'WEBUI_SECRET_KEY='
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set it in docker/.env (see .env.example)}
     extra_hosts:
       - host.docker.internal:host-gateway
     restart: unless-stopped
